@@ -7,6 +7,9 @@ export const BYOK_OPENCODE_PROVIDER_REQUIRED_MESSAGE =
   'BYOK OpenCode requires a complete provider configuration for this run.';
 const DEFAULT_CONTEXT_TOKEN_LIMIT = 128_000;
 const DEFAULT_OUTPUT_TOKEN_LIMIT = 16_384;
+// Headroom OpenCode keeps free before auto-compacting; a few photo Reads can
+// add 10k+ tokens in one step, so the default output-sized buffer overflows.
+const COMPACTION_RESERVED_TOKENS = 32_000;
 
 const DEFAULT_BASE_URL_BY_PROTOCOL: Record<ByokChatProviderConfig['protocol'], string> = {
   anthropic: 'https://api.anthropic.com/v1',
@@ -68,6 +71,7 @@ export function buildOpenCodeByokProviderConfig(
     needsApiKey,
   );
   const config = {
+    compaction: { reserved: COMPACTION_RESERVED_TOKENS },
     provider: {
       [BYOK_OPENCODE_PROVIDER_ID]: {
         name: 'OpenDesign BYOK',
@@ -79,6 +83,7 @@ export function buildOpenCodeByokProviderConfig(
             // forward images (including later Read tool results) and let the
             // configured endpoint validate them. This run-scoped transport
             // policy is not a persisted claim about the model's capabilities.
+            attachment: true,
             modalities: { input: ['text', 'image'], output: ['text'] },
             limit: {
               context: DEFAULT_CONTEXT_TOKEN_LIMIT,
