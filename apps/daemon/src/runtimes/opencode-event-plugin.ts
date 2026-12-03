@@ -89,11 +89,28 @@ export async function applyOpenCodeEventPlugin(
       await rm(temporary, { force: true });
     }
   }
-  env.OPENCODE_CONFIG_CONTENT = JSON.stringify({
+  const next: Record<string, unknown> = {
     ...overlay, plugin: [...new Set([...inheritedPlugins, ...plugins, pathToFileURL(file).href])],
-  });
-  applyDependencyFetchDefaults(env);
+  };
   // A bundled daemon without the helper file simply keeps full-size reads.
-  if (existsSync(imagePreviewScript)) env.OD_IMAGE_PREVIEW_SCRIPT = imagePreviewScript;
+  if (existsSync(imagePreviewScript)) {
+    const previewDir = path.join(dataDir, 'agent-runtime', 'opencode', 'image-preview');
+    env.OD_IMAGE_PREVIEW_SCRIPT = imagePreviewScript;
+    env.OD_IMAGE_PREVIEW_DIR = previewDir;
+    next.permission = allowExternalDirectory(overlay.permission, `${previewDir}/*`);
+  }
+  env.OPENCODE_CONFIG_CONTENT = JSON.stringify(next);
+  applyDependencyFetchDefaults(env);
   return true;
+}
+
+/** Headless OpenCode auto-rejects reads outside allowed dirs; add `pattern` without dropping existing rules. */
+function allowExternalDirectory(permission: unknown, pattern: string): unknown {
+  const prior = permission && typeof permission === 'object' && !Array.isArray(permission)
+    ? permission as Record<string, unknown> : {};
+  const current = prior.external_directory;
+  // A blanket string rule ("allow"/"deny") is the user's call; leave it alone.
+  if (typeof current === 'string') return prior;
+  const rules = current && typeof current === 'object' ? current as Record<string, unknown> : {};
+  return { ...prior, external_directory: { ...rules, [pattern]: 'allow' } };
 }

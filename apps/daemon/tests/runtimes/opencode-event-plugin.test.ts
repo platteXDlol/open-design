@@ -242,8 +242,16 @@ test('the helper script path is handed to the child only when it exists', async 
     const env: NodeJS.ProcessEnv = {};
     await applyOpenCodeEventPlugin(env, root, '1.18.30', undefined, helper);
     expect(env.OD_IMAGE_PREVIEW_SCRIPT).toBe(helper);
+    const previewDir = path.join(root, 'agent-runtime', 'opencode', 'image-preview');
+    expect(env.OD_IMAGE_PREVIEW_DIR).toBe(previewDir);
+    // OpenCode auto-rejects reads outside allowed dirs, so the cache must be allowed.
+    expect(JSON.parse(env.OPENCODE_CONFIG_CONTENT!).permission.external_directory).toEqual({ [`${previewDir}/*`]: 'allow' });
+    const merged: NodeJS.ProcessEnv = { OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission: { bash: 'allow', external_directory: { '/work/*': 'allow' } } }) };
+    await applyOpenCodeEventPlugin(merged, root, '1.18.30', undefined, helper);
+    expect(JSON.parse(merged.OPENCODE_CONFIG_CONTENT!).permission).toEqual({ bash: 'allow', external_directory: { '/work/*': 'allow', [`${previewDir}/*`]: 'allow' } });
     const missing: NodeJS.ProcessEnv = {};
     await applyOpenCodeEventPlugin(missing, root, '1.18.30', undefined, path.join(root, 'nope.js'));
     expect(missing.OD_IMAGE_PREVIEW_SCRIPT).toBeUndefined();
+    expect(JSON.parse(missing.OPENCODE_CONFIG_CONTENT!).permission).toBeUndefined();
   } finally { await rm(root, { recursive: true, force: true }); }
 });
