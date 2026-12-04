@@ -86,6 +86,7 @@ import {
   renderConnectedExternalMcpDirective,
   resolveExclusiveSurface,
 } from './prompts/system.js';
+import { visualSelfCheckNoteForRuntime } from './prompts/visual-self-check.js';
 import {
   computeStableSectionHashes,
   serializeStableSections,
@@ -9955,6 +9956,7 @@ undefined,
           // the single daemon-side table; a runtime with no verified name
           // resolves to null and adds no bytes.
           planToolNote: planToolNoteForRuntime(agentId, streamFormat),
+          visualSelfCheckNote: visualSelfCheckNoteForRuntime(agentId),
           executionProfile: executionProfileFromStreamFormat(streamFormat),
           deckIntent: odNextDeckIntent,
           deckFrameworkMode: odNextDeckFrameworkMode,
