@@ -59,6 +59,26 @@ describe('byok-opencode runtime config', () => {
     },
   );
 
+  it('sets a context limit and a compaction reserve so image-heavy runs compact before overflowing and one-shot page writes fit', () => {
+    const out = buildOpenCodeByokProviderConfig(
+      { protocol: 'openai', apiKey: 'local-key', baseUrl: 'http://192.168.1.18:8080' },
+      'local-model',
+    );
+    expect(out?.config).toMatchObject({
+      compaction: { reserved: 32_000 },
+      provider: {
+        [BYOK_OPENCODE_PROVIDER_ID]: {
+          models: {
+            'local-model': {
+              attachment: true,
+              limit: { context: 128_000, output: 32_768 },
+            },
+          },
+        },
+      },
+    });
+  });
+
   it('prefixes raw BYOK models with the run-scoped OpenCode provider id', () => {
     expect(opencodeByokModelId('gpt-4o-mini')).toBe('open-design-byok/gpt-4o-mini');
     expect(opencodeByokModelId('open-design-byok/gpt-4o-mini')).toBe('open-design-byok/gpt-4o-mini');
@@ -91,7 +111,7 @@ describe('byok-opencode runtime config', () => {
               name: 'deepseek-v4-flash',
               limit: {
                 context: 128_000,
-                output: 16_384,
+                output: 32_768,
               },
             },
           },

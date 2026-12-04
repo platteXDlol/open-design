@@ -2,7 +2,7 @@ import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promise
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { expect, test } from 'vitest';
 import { applyOpenCodeEventPlugin, OPEN_CODE_EVENT_PLUGIN_SOURCE, supportsOpenCodeEventPlugin } from '../../src/runtimes/opencode-event-plugin.js';
 import { createJsonEventStreamHandler } from '../../src/runtimes/json-event-stream.js';
@@ -196,4 +196,62 @@ test('pending can precede native step_start; only matching root previews are rel
   expect(events.filter(e => e.type === 'tool_in_flight')).toEqual([
     { type: 'tool_in_flight', id: 'root', name: 'write', input: {}, startedAt: expect.any(Number) },
   ]);
+});
+
+async function loadShippedPlugin(root: string) {
+  const file = path.join(root, 'plugin.mjs');
+  await writeFile(file, OPEN_CODE_EVENT_PLUGIN_SOURCE);
+  return (await import(pathToFileURL(file).href)).default();
+}
+
+test('large image reads are redirected to the preview helper output; everything else is untouched', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'od-opencode-image-'));
+  const saved = { script: process.env.OD_IMAGE_PREVIEW_SCRIPT, node: process.env.OD_NODE_BIN };
+  try {
+    const helper = path.join(root, 'helper.mjs');
+    await writeFile(helper, `const f = process.argv[2]; if (f.endsWith('big.jpg')) process.stdout.write('/cache/big-1024.jpg\\n');`);
+    process.env.OD_IMAGE_PREVIEW_SCRIPT = helper;
+    process.env.OD_NODE_BIN = process.execPath;
+    const plugin = await loadShippedPlugin(root);
+    const call = async (tool: string, filePath: unknown) => {
+      const output = { args: { filePath } };
+      await plugin['tool.execute.before']({ tool, sessionID: 's', callID: 'c' }, output);
+      return output.args.filePath;
+    };
+    expect(await call('read', '/work/assets/big.jpg')).toBe('/cache/big-1024.jpg');
+    expect(await call('read', '/work/assets/small.jpg')).toBe('/work/assets/small.jpg');
+    expect(await call('read', '/work/index.html')).toBe('/work/index.html');
+    expect(await call('write', '/work/assets/big.jpg')).toBe('/work/assets/big.jpg');
+    expect(await call('read', 42)).toBe(42);
+    await writeFile(helper, 'process.exit(3)');
+    expect(await call('read', '/work/assets/big.jpg')).toBe('/work/assets/big.jpg');
+    delete process.env.OD_IMAGE_PREVIEW_SCRIPT;
+    expect(await call('read', '/work/assets/big.jpg')).toBe('/work/assets/big.jpg');
+  } finally {
+    if (saved.script === undefined) delete process.env.OD_IMAGE_PREVIEW_SCRIPT; else process.env.OD_IMAGE_PREVIEW_SCRIPT = saved.script;
+    if (saved.node === undefined) delete process.env.OD_NODE_BIN; else process.env.OD_NODE_BIN = saved.node;
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('the helper script path is handed to the child only when it exists', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'od-opencode-helper-'));
+  try {
+    const helper = path.join(root, 'image-preview-cli.js');
+    await writeFile(helper, '');
+    const env: NodeJS.ProcessEnv = {};
+    await applyOpenCodeEventPlugin(env, root, '1.18.30', undefined, helper);
+    expect(env.OD_IMAGE_PREVIEW_SCRIPT).toBe(helper);
+    const previewDir = path.join(root, 'agent-runtime', 'opencode', 'image-preview');
+    expect(env.OD_IMAGE_PREVIEW_DIR).toBe(previewDir);
+    // OpenCode auto-rejects reads outside allowed dirs, so the cache must be allowed.
+    expect(JSON.parse(env.OPENCODE_CONFIG_CONTENT!).permission.external_directory).toEqual({ [`${previewDir}/*`]: 'allow' });
+    const merged: NodeJS.ProcessEnv = { OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission: { bash: 'allow', external_directory: { '/work/*': 'allow' } } }) };
+    await applyOpenCodeEventPlugin(merged, root, '1.18.30', undefined, helper);
+    expect(JSON.parse(merged.OPENCODE_CONFIG_CONTENT!).permission).toEqual({ bash: 'allow', external_directory: { '/work/*': 'allow', [`${previewDir}/*`]: 'allow' } });
+    const missing: NodeJS.ProcessEnv = {};
+    await applyOpenCodeEventPlugin(missing, root, '1.18.30', undefined, path.join(root, 'nope.js'));
+    expect(missing.OD_IMAGE_PREVIEW_SCRIPT).toBeUndefined();
+    expect(JSON.parse(missing.OPENCODE_CONFIG_CONTENT!).permission).toBeUndefined();
+  } finally { await rm(root, { recursive: true, force: true }); }
 });

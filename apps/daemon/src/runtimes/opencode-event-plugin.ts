@@ -1,13 +1,28 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const DEFAULT_IMAGE_PREVIEW_SCRIPT = fileURLToPath(new URL('./image-preview-cli.js', import.meta.url));
 
 // Generated runtime module, carried in the daemon bundle so packaged users do
-// not need another CLI or an npm plugin install. No imports or provider hooks.
+// not need another CLI or an npm plugin install. No static imports.
+// tool.execute.before swaps large image reads for a downscaled copy made by
+// OD_IMAGE_PREVIEW_SCRIPT, so vision models get fewer tokens per photo.
 export const OPEN_CODE_EVENT_PLUGIN_SOURCE = String.raw`export default async function () {
   const seen = new Map();
-  return { event: async (payload) => {
+  return { 'tool.execute.before': async (input, output) => {
+    try {
+      const file = output?.args?.filePath;
+      const script = process.env.OD_IMAGE_PREVIEW_SCRIPT;
+      const node = process.env.OD_NODE_BIN;
+      if (input?.tool !== 'read' || typeof file !== 'string' || !script || !node || !/\.(jpe?g|png|webp)$/i.test(file)) return;
+      const { execFileSync } = await import('node:child_process');
+      const preview = execFileSync(node, [script, file], { encoding: 'utf8', timeout: 20000 }).trim();
+      if (preview) output.args.filePath = preview;
+    } catch { /* Fall back to the original image. */ }
+  }, event: async (payload) => {
     try {
       const event = payload?.event;
       if (event?.type !== 'message.part.updated') return;
@@ -47,6 +62,7 @@ export async function applyOpenCodeEventPlugin(
   dataDir: string,
   version: string | undefined,
   inheritedConfigContent?: string,
+  imagePreviewScript: string = DEFAULT_IMAGE_PREVIEW_SCRIPT,
 ): Promise<boolean> {
   if (!supportsOpenCodeEventPlugin(version) || /^(1|true)$/iu.test(env.OPENCODE_PURE ?? '')) return false;
   const config: any = env.OPENCODE_CONFIG_CONTENT ? JSON.parse(env.OPENCODE_CONFIG_CONTENT) : {};
@@ -73,9 +89,28 @@ export async function applyOpenCodeEventPlugin(
       await rm(temporary, { force: true });
     }
   }
-  env.OPENCODE_CONFIG_CONTENT = JSON.stringify({
+  const next: Record<string, unknown> = {
     ...overlay, plugin: [...new Set([...inheritedPlugins, ...plugins, pathToFileURL(file).href])],
-  });
+  };
+  // A bundled daemon without the helper file simply keeps full-size reads.
+  if (existsSync(imagePreviewScript)) {
+    const previewDir = path.join(dataDir, 'agent-runtime', 'opencode', 'image-preview');
+    env.OD_IMAGE_PREVIEW_SCRIPT = imagePreviewScript;
+    env.OD_IMAGE_PREVIEW_DIR = previewDir;
+    next.permission = allowExternalDirectory(overlay.permission, `${previewDir}/*`);
+  }
+  env.OPENCODE_CONFIG_CONTENT = JSON.stringify(next);
   applyDependencyFetchDefaults(env);
   return true;
+}
+
+/** Headless OpenCode auto-rejects reads outside allowed dirs; add `pattern` without dropping existing rules. */
+function allowExternalDirectory(permission: unknown, pattern: string): unknown {
+  const prior = permission && typeof permission === 'object' && !Array.isArray(permission)
+    ? permission as Record<string, unknown> : {};
+  const current = prior.external_directory;
+  // A blanket string rule ("allow"/"deny") is the user's call; leave it alone.
+  if (typeof current === 'string') return prior;
+  const rules = current && typeof current === 'object' ? current as Record<string, unknown> : {};
+  return { ...prior, external_directory: { ...rules, [pattern]: 'allow' } };
 }
