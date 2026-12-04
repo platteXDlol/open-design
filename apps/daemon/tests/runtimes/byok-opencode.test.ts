@@ -59,7 +59,7 @@ describe('byok-opencode runtime config', () => {
     },
   );
 
-  it('sets a context limit and a compaction reserve so image-heavy runs compact before overflowing', () => {
+  it('sets a context limit and a compaction reserve so image-heavy runs compact before overflowing and one-shot page writes fit', () => {
     const out = buildOpenCodeByokProviderConfig(
       { protocol: 'openai', apiKey: 'local-key', baseUrl: 'http://192.168.1.18:8080' },
       'local-model',
@@ -71,7 +71,7 @@ describe('byok-opencode runtime config', () => {
           models: {
             'local-model': {
               attachment: true,
-              limit: { context: 128_000, output: 16_384 },
+              limit: { context: 128_000, output: 32_768 },
             },
           },
         },
@@ -111,7 +111,7 @@ describe('byok-opencode runtime config', () => {
               name: 'deepseek-v4-flash',
               limit: {
                 context: 128_000,
-                output: 16_384,
+                output: 32_768,
               },
             },
           },

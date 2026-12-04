@@ -6,7 +6,9 @@ export const BYOK_OPENCODE_API_KEY_ENV = 'OPEN_DESIGN_BYOK_API_KEY';
 export const BYOK_OPENCODE_PROVIDER_REQUIRED_MESSAGE =
   'BYOK OpenCode requires a complete provider configuration for this run.';
 const DEFAULT_CONTEXT_TOKEN_LIMIT = 128_000;
-const DEFAULT_OUTPUT_TOKEN_LIMIT = 16_384;
+// Models often write a whole HTML page in one tool call; 16k truncated those
+// into an empty response.
+const DEFAULT_OUTPUT_TOKEN_LIMIT = 32_768;
 // Headroom OpenCode keeps free before auto-compacting; a few photo Reads can
 // add 10k+ tokens in one step, so the default output-sized buffer overflows.
 const COMPACTION_RESERVED_TOKENS = 32_000;
