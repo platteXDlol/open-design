@@ -881,6 +881,10 @@ if (argv[0] === 'tools' && argv[1] === 'live-artifacts') {
   // carries only an id+label index and the agent fetches the chosen
   // direction's full spec (palette, font stacks, posture) here.
   runDirectionsToolCli(argv.slice(2));
+} else if (argv[0] === 'tools' && argv[1] === 'screenshot') {
+  // Agent-facing visual self-check: local headless Chromium, no daemon call.
+  const { runScreenshotToolCli } = await import('./page-screenshot.js');
+  process.exitCode = await runScreenshotToolCli(argv.slice(2));
 } else if (argv[0] === 'tools' && argv[1] === 'design-systems') {
   runDesignSystemsToolCli(argv.slice(2))
     .then(({ exitCode }) => {
@@ -973,6 +977,10 @@ function printRootHelp() {
   od tools directions [--id <id> | --label <label>] [--json]
       List the built-in design directions, or print one direction's full
       palette / font stacks / posture spec for binding into :root.
+
+  od tools screenshot <file.html> [--out <dir>] [--json]
+      Take desktop (1280px) and mobile (375px) screenshots of a page as JPEG
+      tiles in a hidden .od-screenshots folder next to it.
 
   od artifacts create --name <path> --input <file> [--project <id-or-name>]
       Create a normal project artifact through the local daemon.
