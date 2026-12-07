@@ -906,3 +906,15 @@ describe('runtime plan tool in the stable request context', () => {
       .not.toContain('runtime-plan-tool');
   });
 });
+
+describe('OD Next visual self-check note', () => {
+  it('carries the host-resolved note and costs nothing without one', () => {
+    const note = 'Run `"$OD_NODE_BIN" "$OD_BIN" tools screenshot <file.html>` and look.';
+    const stable = composeOdNextStrategyStableRequestContextV2({ agentId: 'opencode', visualSelfCheckNote: note });
+    expect(stable).toContain('<od-next-context kind="instruction" name="runtime-visual-self-check">');
+    expect(composeOdNextStrategyRequestPromptV2(recipe, { agentId: 'opencode', visualSelfCheckNote: note }))
+      .toContain('tools screenshot');
+    expect(composeOdNextStrategyStableRequestContextV2({ agentId: 'claude' }))
+      .not.toContain('runtime-visual-self-check');
+  });
+});

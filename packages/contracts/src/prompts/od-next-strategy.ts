@@ -94,6 +94,11 @@ export interface OdNextStrategyStableRequestContextV2 {
    */
   planToolNote?: string | null | undefined;
   /**
+   * Host-resolved visual self-check instruction (`visualSelfCheckNoteForRuntime`
+   * in the daemon); only OpenCode runs carry one. Carried, never authored here.
+   */
+  visualSelfCheckNote?: string | null | undefined;
+  /**
    * The host detected an explicit deck request in the user-authored
    * conversation even though the project is bound to another Task Profile.
    * This does not reclassify the task; it only exposes the canonical deck
@@ -581,6 +586,7 @@ export function composeOdNextStrategyStableRequestContextV2(
   // sentence naming a tool has no such excuse, and a note that ever did
   // contain post-Build semantics should stop the run rather than ship.
   instructionText('runtime-plan-tool', context.planToolNote ?? undefined);
+  instructionText('runtime-visual-self-check', context.visualSelfCheckNote ?? undefined);
   const deckFrameworkMode = context.deckFrameworkMode
     ?? (context.deckIntent ? 'artboards' : undefined);
   if (deckFrameworkMode) {

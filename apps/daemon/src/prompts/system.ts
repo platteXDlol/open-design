@@ -37,6 +37,7 @@ import {
   renderSlimCoreCharter,
   SLIM_V2_ROLE_BOUNDARY_GUARD,
 } from './core-slim.js';
+import { visualSelfCheckNoteForRuntime } from './visual-self-check.js';
 import { renderDirectionIndexBlock, renderDirectionSpecBlock } from './directions.js';
 import { renderDeckDirective } from './deck-framework.js';
 import {
@@ -960,6 +961,7 @@ export function composeSystemPrompt({
       // `planToolNote` on ComposeInput) so this fork and its contracts mirror
       // stay byte-identical.
       planToolNote,
+      visualSelfCheckNote: visualSelfCheckNoteForRuntime(agentId),
       sessionMode,
       locale,
       deckIntent: odNextStrategyRecipe.taskType !== 'ppt' && freeformDeckSignal === true,
@@ -1496,6 +1498,12 @@ export function composeSystemPrompt({
   // tools failing would be noise contradicting its "no tools available" head.
   if (!isAskMode && resolvedExecutionProfile === 'filesystem') {
     parts.push(SKILL_WRITE_BOUNDARY);
+  }
+  // Only file-writing design runs have a page to look at; media runs follow
+  // their generation contract instead.
+  const visualSelfCheckNote = visualSelfCheckNoteForRuntime(agentId);
+  if (visualSelfCheckNote && !isAskMode && !isMediaSurfaceEarly && resolvedExecutionProfile === 'filesystem') {
+    parts.push('\n\n---\n\n', visualSelfCheckNote);
   }
 
   // Clarification on any turn reuses the same `<question-form>` flow so the
