@@ -8,6 +8,7 @@ import { runDaemonCliStartup, startDaemonRuntime } from './daemon-startup.js';
 import { runLiveArtifactsMcpServer } from './mcp-live-artifacts-server.js';
 import { runArtifactsCli } from './artifacts-cli.js';
 import { runShareCli } from './share-cli.js';
+import { runRestyleCli } from './restyle-cli.js';
 import { runProjectHandoff } from './handoff-cli.js';
 import { runConnectorsToolCli } from './tools-connectors-cli.js';
 import { runDesignSystemsToolCli } from './tools-design-systems-cli.js';
@@ -403,6 +404,7 @@ const SUBCOMMAND_MAP = {
   ui: runUi,
   marketplace: runMarketplace,
   share: runShare,
+  restyle: runRestyle,
   brand: runBrand,
   brands: runBrand,
   project: runProject,
@@ -987,6 +989,9 @@ function printRootHelp() {
 
   od share create|list|revoke --deck <deck-id> [--expires 1d|7d|30d|never] [--id <share-id>] [--json]
       Manage read-only links to a multi-artboard deck (/s/<token>).
+
+  od restyle pick <close|modern|bold> [--project <id-or-name>] [--json]
+      Keep one draft written by \`od run restyle\` and delete the others.
 
   od tools connectors <list|execute|github-design-context> [options]
       Discover and execute configured connectors.
@@ -6262,6 +6267,10 @@ Common options:
   --json               Emit raw JSON.`);
 }
 
+async function runRestyle(args) {
+  process.exitCode = (await runRestyleCli(args)).exitCode;
+}
+
 async function runShare(args) {
   // M3 deck share links live in share-cli.ts; the rest is social share intents.
   if (['create', 'list', 'revoke'].includes(args[0])) {
@@ -7824,6 +7833,11 @@ async function runRun(args) {
                [--workspace <id> --workspace-member <id>] [--follow] [--json]
   od run redesign [--path <folder>] [--message "<text>" | --prompt-file <path|->]
                [--agent claude] [--model <id>] [--service-tier <id>] [--follow] [--json]
+  od run restyle [--path <folder> | --project <id>] [--message "<text>"]
+               [--agent opencode] [--model <id>] [--follow] [--json]
+                                            Write three style drafts of the site
+                                            (restyle/close|modern|bold.html); keep
+                                            one with \`od restyle pick\`.
   od run watch  <runId>                     ND-JSON event stream on stdout.
   od run cancel <runId>                     Request cancellation.
   od run steer  <runId> [--message "<text>" | --prompt-file <path|->] [--json]
@@ -8031,17 +8045,21 @@ Common options:
       await streamRunEvents(base, id, workspaceHeaders);
       return;
     }
+    case 'restyle':
     case 'redesign': {
+      const isRestyle = sub === 'restyle';
       const parts = collectCliPositionals(rest, PROJECT_RESOURCE_STRING_FLAGS);
       const promptFromArgs = parts.join(' ').trim();
-      const defaultMessage =
-        'Use the redesign-existing-projects skill. Audit the current UI first, then redesign it to premium quality without breaking functionality. Preserve the existing product structure, routes, and behavior.';
+      const defaultMessage = isRestyle
+        ? 'Restyle this website. Write the three drafts.'
+        : 'Use the redesign-existing-projects skill. Audit the current UI first, then redesign it to premium quality without breaking functionality. Preserve the existing product structure, routes, and behavior.';
       const message = await readRunMessageFromFlags(
         flags,
         promptFromArgs || defaultMessage,
       );
-      const skillId = flags.skill ?? 'redesign-existing-projects';
-      const designSystemId = flags['design-system'] ?? 'default';
+      const skillId = flags.skill ?? (isRestyle ? 'restyle' : 'redesign-existing-projects');
+      // Restyle drafts must differ, so no default design system pulls them together.
+      const designSystemId = flags['design-system'] ?? (isRestyle ? undefined : 'default');
       let projectId = flags.project;
       let conversationId = flags.conversation;
       let imported = null;

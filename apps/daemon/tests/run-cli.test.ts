@@ -355,6 +355,20 @@ describe('od run CLI', () => {
     }
   });
 
+  it('run restyle imports the folder and starts a run with the restyle skill', async () => {
+    stub = await startRunStubServer(true);
+
+    const result = await runCli(['run', 'restyle', '--path', DAEMON_ROOT, '--json', '--daemon-url', stub.baseUrl]);
+
+    expect(result.code, result.stderr).toBe(0);
+    expect(stub.requests.map((r) => `${r.method} ${r.url}`)).toEqual(['POST /api/import/folder', 'POST /api/runs']);
+    const run = JSON.parse(stub.requests[1]!.body);
+    expect(run.skillId).toBe('restyle');
+    expect(run.message).toMatch(/restyle/i);
+    // A default design system would pull all three drafts to one look.
+    expect(run).not.toHaveProperty('designSystemId');
+  });
+
   it('keeps no-scope run creation and streaming requests headerless', async () => {
     stub = await startRunStubServer(true);
 
