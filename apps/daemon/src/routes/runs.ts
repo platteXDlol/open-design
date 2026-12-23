@@ -99,6 +99,7 @@ import type { FrozenSkillPackageV1 } from '../strategies/od-next/frozen-skill-pa
 import { InvalidFrozenSkillPackageError } from '../strategies/od-next/frozen-skill-package.js';
 import type { ResolvedExamplePluginRecord } from '../strategies/od-next/example-skill-source.js';
 import { captureOdNextSessionSkillPackage } from '../strategies/od-next/session-skill-package.js';
+import { withRestyleSkill } from '../restyle-intent.js';
 import { resolveSkillCatalogScope } from '../skill-catalog-scope.js';
 import type { SkillInfo } from '../skills.js';
 import {
@@ -1676,7 +1677,7 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
     if (ctx.lifecycle.isDaemonShuttingDown()) {
       return sendApiError(res, 503, 'UPSTREAM_UNAVAILABLE', 'daemon is shutting down');
     }
-    const requestBody = toJsonRecord(req.body);
+    const requestBody = withRestyleSkill(toJsonRecord(req.body));
     const requestAnalyticsContext = readAnalyticsContext(req);
     const mediaExecution = parseMediaExecutionPolicyInput(requestBody.mediaExecution);
     if (!mediaExecution.ok) {
@@ -3736,7 +3737,7 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
     if (ctx.lifecycle.isDaemonShuttingDown()) {
       return sendApiError(res, 503, 'UPSTREAM_UNAVAILABLE', 'daemon is shutting down');
     }
-    const requestBody = toJsonRecord(req.body);
+    const requestBody = withRestyleSkill(toJsonRecord(req.body));
     const mediaExecution = parseMediaExecutionPolicyInput(requestBody.mediaExecution);
     if (!mediaExecution.ok) {
       return sendApiError(res, 400, 'BAD_REQUEST', mediaExecution.message);

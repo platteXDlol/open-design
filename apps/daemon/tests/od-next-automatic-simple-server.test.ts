@@ -904,6 +904,21 @@ process.exit(127);
     expect(canceled.status).toBe(200);
   });
 
+  it.each(['active', 'off'])('loads the restyle Skill from a plain chat request (rollout %s)', async (rollout) => {
+    const fixture = await createPublicRolloutFixture(`restyle-intent-${rollout}`, 'design');
+    started = fixture.started;
+    binDir = fixture.binDir;
+    process.env.OD_NEXT_STRATEGY_ROLLOUT = rollout;
+    process.env.OD_NEXT_STRATEGY_LOCAL_SYNTHETIC_CANARY = '1';
+
+    await postRun(started.url, publicRunRequest(fixture, 'restyle this', `restyle-intent-${rollout}`));
+    await waitForInvocationCount(fixture.logPath, fixture.projectId, 1);
+
+    const invocation = (await readProjectInvocations(fixture.logPath, fixture.projectId))[0];
+    expect(invocation?.stdin).toContain('restyle/close.html');
+    expect(invocation?.stdin).toContain('restyle/bold.html');
+  });
+
   it('rolls back automatic task preparation and reclaims once through the ordinary default', async () => {
     const fixture = await createPublicRolloutFixture('preclaim-task-fallback', 'design');
     started = fixture.started;
