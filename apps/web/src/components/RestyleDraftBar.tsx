@@ -5,12 +5,12 @@ import {
   restyleDraftsIn,
   restylePickOps,
   type RestyleVariant,
+  type WorkspaceCollabContext,
 } from '@open-design/contracts';
 
 import { useT } from '../i18n';
 import type { Dict } from '../i18n/types';
 import { deleteProjectFile, renameProjectFile } from '../providers/registry';
-import type { WorkspaceCollabContext } from '../types';
 import styles from './RestyleDraftBar.module.css';
 
 const LABELS: Record<RestyleVariant, keyof Dict> = {
