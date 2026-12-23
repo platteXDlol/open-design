@@ -1437,6 +1437,16 @@ export interface Dict {
   'homeHero.chip.videoNext': string;
   'homeHero.chip.audioNext': string;
   'homeHero.chip.webClonePromptSeed': string;
+  'restyle.drafts': string;
+  'restyle.close': string;
+  'restyle.modern': string;
+  'restyle.bold': string;
+  'restyle.useThis': string;
+  'restyle.pickFailed': string;
+  'homeHero.chip.restyle': string;
+  'homeHero.chip.restyleDesc': string;
+  'homeHero.chip.restyleNext': string;
+  'homeHero.chip.restylePromptSeed': string;
   'homeWorkingDir.trigger': string;
   'homeWorkingDir.triggerShort': string;
   'homeWorkingDir.pick': string;

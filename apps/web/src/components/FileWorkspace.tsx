@@ -13,6 +13,8 @@ import {
   type ReactNode,
 } from 'react';
 import { Button } from '@open-design/components';
+import { isRestyleDraft } from '@open-design/contracts';
+import { RestyleDraftBar } from './RestyleDraftBar';
 import { createPortal } from 'react-dom';
 import type { DesignSystemEditClickProps, TrackingArtifactKind, TrackingProjectKind } from '@open-design/contracts/analytics';
 import { useAnalytics } from '../analytics/provider';
@@ -2682,6 +2684,14 @@ export function FileWorkspace({
     }
   }
 
+  async function handleRestylePicked(kept: string, removed: string[]) {
+    await onRefreshFiles();
+    const gone = new Set(removed);
+    const nextTabs = tabsStateRef.current.tabs.filter((name) => !gone.has(name) && name !== kept);
+    commitTabsState(workspaceTabsState([...nextTabs, kept], kept));
+    setActiveTab(kept);
+  }
+
   async function handleRename(oldName: string, nextName: string): Promise<ProjectFile | null> {
     if (viewerOnly) return null; // read-only viewer of a team-shared project
     const hasPendingSketchConflict = Object.entries(sketches).some(
@@ -4266,6 +4276,22 @@ export function FileWorkspace({
           <Icon name="lock" size={14} />
           <span>{readonlyNotice}</span>
         </div>
+      ) : null}
+      {activeHtmlViewerFile && !initialMaterializationPending ? (
+        <RestyleDraftBar
+          projectId={projectId}
+          fileNames={files.map((file) => file.name)}
+          activeFile={activeHtmlViewerFile.name}
+          busy={Boolean(streaming)}
+          readOnly={viewerOnly}
+          workspaceContext={workspaceContext}
+          onOpen={(path) => {
+            // One tab for all drafts: switching replaces the shown draft.
+            if (isRestyleDraft(activeHtmlViewerFile.name)) openFileReplacing(path, activeHtmlViewerFile.name);
+            else openFile(path);
+          }}
+          onPicked={handleRestylePicked}
+        />
       ) : null}
       <div className="ws-body">
         {/* Banner moved into DesignFilesPanel for the Design Files tab so

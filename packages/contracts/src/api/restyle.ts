@@ -16,6 +16,10 @@ export function restyleDraftPath(variant: RestyleVariant): string {
   return `restyle/${variant}.html`;
 }
 
+export function isRestyleDraft(fileName: string): boolean {
+  return RESTYLE_VARIANTS.some((variant) => restyleDraftPath(variant) === fileName);
+}
+
 export interface RestyleDraft {
   variant: RestyleVariant;
   path: string;
