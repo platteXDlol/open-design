@@ -4142,6 +4142,7 @@ function homeHeroChipDescription(chipId: string, t: ReturnType<typeof useT>): st
   switch (chipId) {
     case 'prototype': return t('homeHero.chip.prototypeDesc');
     case 'web-clone': return t('homeHero.chip.webCloneDesc');
+    case 'restyle': return t('homeHero.chip.restyleDesc');
     case 'wireframe': return t('homeHero.chip.wireframeDesc');
     case 'mobile': return t('homeHero.chip.mobileDesc');
     case 'deck': return t('homeHero.chip.deckDesc');
@@ -4183,6 +4184,7 @@ function homeHeroChipTitle(chip: HomeHeroChip, t: ReturnType<typeof useT>): stri
   switch (chip.id) {
     case 'prototype': return t('homeHero.chip.prototypeNext');
     case 'web-clone': return t('homeHero.chip.webCloneNext');
+    case 'restyle': return t('homeHero.chip.restyleNext');
     case 'wireframe': return t('homeHero.chip.wireframeNext');
     case 'mobile': return t('homeHero.chip.mobileNext');
     case 'deck': return t('homeHero.chip.deckNext');

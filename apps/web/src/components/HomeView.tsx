@@ -723,7 +723,7 @@ export function HomeView({
   // need to compare — keeps the release below correct across a locale switch,
   // which would otherwise translate the scaffold out from under the check and
   // leave it stranded in the composer.
-  const webCloneScaffoldRef = useRef<string | null>(null);
+  const composerScaffoldRef = useRef<{ chipId: string; text: string } | null>(null);
   // Persist the composer draft on every change so it survives the unmount that
   // a tab switch triggers (see the module note above). Empty values clear the
   // key rather than storing "".
@@ -2511,8 +2511,8 @@ export function HomeView({
   }, [pendingAuthoringChipId, pendingAuthoringPrompt, pendingAuthoringInputs, pluginsLoading, plugins]);
 
   /**
-   * Website clone is the only create chip that writes into the composer, and
-   * what it writes is host-authored scaffolding standing in for an empty
+   * Website clone and Restyle are the only create chips that write into the
+   * composer, and what they write is host-authored scaffolding standing in for an empty
    * composer — not something the user typed. Every other create chip preserves
    * the draft on switch, so a scaffold left behind rides along into Slide deck,
    * Image, Document and every other type it means nothing in.
@@ -2520,14 +2520,18 @@ export function HomeView({
    * Leaving the chip hands the composer back the empty state the scaffold
    * replaced. The moment the user types into it, it stops being ours and the
    * draft-preserving rule that governs every other chip takes over.
+   *
+   * Returns the draft the next chip starts from: this render's `prompt` still
+   * holds a scaffold that was just released.
    */
-  function releaseWebCloneScaffold(nextChipId: string) {
-    const scaffold = webCloneScaffoldRef.current;
-    if (scaffold === null || nextChipId === 'web-clone') return;
-    webCloneScaffoldRef.current = null;
-    if (prompt !== scaffold) return;
+  function releaseComposerScaffold(nextChipId: string): string {
+    const scaffold = composerScaffoldRef.current;
+    if (scaffold === null || nextChipId === scaffold.chipId) return prompt;
+    composerScaffoldRef.current = null;
+    if (prompt !== scaffold.text) return prompt;
     setPrompt('');
     setPromptEditedByUser(false);
+    return '';
   }
 
   // Stage B of plugin-driven-flow-plan: the chip rail dispatcher.
@@ -2545,7 +2549,7 @@ export function HomeView({
     },
   ) {
     setError(null);
-    releaseWebCloneScaffold(chip.id);
+    const draft = releaseComposerScaffold(chip.id);
     const activeChipId = chip.id;
     const prototypeSubtypeId = selection?.prototypeSubtypeId ?? null;
     // P0 ui_click area=chat_composer element=plugin_chip|action_chip. The
@@ -2626,21 +2630,24 @@ export function HomeView({
         // a meaningful prompt the user wants dropped in, so they keep
         // the historical behavior.
         //
-        // Website clone is the one create chip that seeds the composer: the
-        // scenario is meaningless without a target URL, so an empty composer
-        // gets the localized "clone this site: <url>" scaffold instead of
-        // staying blank. A non-empty draft is the user's — leave it alone.
-        const promptSeed =
-          chip.id === 'web-clone' && prompt.trim().length === 0
-            ? t('homeHero.chip.webClonePromptSeed')
-            : null;
+        // Website clone and Restyle seed the composer: both are meaningless
+        // without a site, so an empty composer gets the localized scaffold
+        // ("clone this site: <url>") instead of staying blank. A non-empty
+        // draft is the user's — leave it alone.
+        const seedKey =
+          chip.id === 'web-clone'
+            ? 'homeHero.chip.webClonePromptSeed'
+            : chip.id === 'restyle'
+              ? 'homeHero.chip.restylePromptSeed'
+              : null;
+        const promptSeed = seedKey && draft.trim().length === 0 ? t(seedKey) : null;
         if (chip.group === 'create') {
           // Only claim ownership when we actually wrote the scaffold. Re-picking
           // Website clone while the scaffold is already there produces no seed
           // (the composer is not empty), and clearing the ref on that pass would
           // orphan the scaffold — leaving it to ride into the next chip after
           // all. Releasing is the release path's job, not this one's.
-          if (promptSeed !== null) webCloneScaffoldRef.current = promptSeed;
+          if (promptSeed !== null) composerScaffoldRef.current = { chipId: chip.id, text: promptSeed };
           void usePlugin(record, promptSeed ?? undefined, {
             ...pluginOptions,
             suppressPromptUpdate: promptSeed === null,

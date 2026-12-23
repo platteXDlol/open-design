@@ -43,8 +43,9 @@ First decide which of these the message is:
 1. **Read the existing site.** Find the main page: `index.html`, or the app's
    entry route and the components it renders (React, Vue, Svelte, templates).
    Note every section in order, all headings, copy, buttons, links, form
-   fields, prices, contact details and images. If the project has no page yet,
-   say so in one sentence and stop.
+   fields, prices, contact details and images. If the project is empty but the
+   message names a URL, open that page yourself and work from it. With neither,
+   ask for the site in one sentence and stop.
 2. **Treat that as fixed.** Every draft contains all of it, in full. Do not
    invent, shorten or drop copy, buttons or form fields. The old look is not a
    constraint: ugly spacing, colors and layout are what the user wants gone.

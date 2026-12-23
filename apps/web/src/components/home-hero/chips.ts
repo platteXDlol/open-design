@@ -164,6 +164,22 @@ export const HOME_HERO_CHIPS: ReadonlyArray<HomeHeroChip> = [
       },
     },
   },
+  {
+    id: 'restyle',
+    label: 'Restyle website',
+    icon: 'palette',
+    group: 'create',
+    description: 'Three new looks for your site',
+    hint: 'Keep the content, get three style drafts to pick from.',
+    // An ordinary prototype project whose composer is seeded with "Restyle
+    // this website:"; the daemon loads the `restyle` skill from that message.
+    action: {
+      kind: 'apply-scenario',
+      pluginId: 'example-web-prototype',
+      projectKind: 'prototype',
+      automaticDefault: true,
+    },
+  },
   // Wireframe and Mobile app are NOT here: they are second-level scenes under
   // Prototype, not task types. Each is the Prototype chip plus the metadata
   // refinement it carries in `home-hero/sub-chips.ts` (a lo-fi fidelity, mobile
@@ -381,7 +397,7 @@ export function chipsForGroup(group: ChipGroup): HomeHeroChip[] {
   return HOME_HERO_CHIPS.filter((c) => c.group === group);
 }
 
-// Fixed Home information architecture. Only these ten output types are
+// Fixed Home information architecture. Only these eleven output types are
 // top-level choices. Action-only create entries (for example Create Design
 // System) are intentionally excluded. Prototype leads and Slide deck follows;
 // the media scenarios trail so at typical widths they live in the 更多
@@ -392,6 +408,7 @@ export const CREATE_RAIL_ORDER = [
   'document',
   'image',
   'web-clone',
+  'restyle',
   'hyperframes',
   'webgl',
   'live-artifact',
@@ -409,6 +426,7 @@ export const HOME_TYPE_ROW_MORE_IDS: readonly string[] = [
   'image',
   'hyperframes',
   'web-clone',
+  'restyle',
   'video',
   'audio',
   'live-artifact',
@@ -418,10 +436,9 @@ export const HOME_TYPE_ROW_MORE_IDS: readonly string[] = [
 // Chip ids the onboarding "build a design system" teaser intentionally omits.
 // Video and Audio are pure-media outputs and the least central to the
 // design-system story, so they are omitted to keep the teaser chips to a
-// single tidy row. Website clone starts
-// from someone else's site rather than the user's design system, so it stays
-// off the design-system teaser too.
-const ONBOARDING_ARTIFACT_OMIT = new Set<string>(['web-clone', 'video', 'audio']);
+// single tidy row. Website clone and Restyle start from an existing site
+// rather than the user's design system, so they stay off the teaser too.
+const ONBOARDING_ARTIFACT_OMIT = new Set<string>(['web-clone', 'restyle', 'video', 'audio']);
 
 // The artifact chips shown on the onboarding "build a design system" step — a
 // curated single-row subset of the create rail. Derived from CREATE_RAIL_ORDER

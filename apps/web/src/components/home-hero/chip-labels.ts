@@ -16,6 +16,7 @@ export function homeHeroChipLabel(chipId: string, t: Translate): string {
   switch (chipId) {
     case 'prototype': return t('homeHero.chip.prototype');
     case 'web-clone': return t('homeHero.chip.webClone');
+    case 'restyle': return t('homeHero.chip.restyle');
     case 'wireframe': return t('homeHero.chip.wireframe');
     case 'mobile': return t('homeHero.chip.mobile');
     case 'live-artifact': return t('homeHero.chip.liveArtifact');
