@@ -83,6 +83,7 @@ import {
   type RestoreProjectAutomaticScenarioRequest,
   type RestoreProjectAutomaticScenarioResponse,
   type ProjectSyncState,
+  type ProjectWorkspaceScopeResponse,
   type WorkspaceCollabContext,
 } from '@open-design/contracts';
 import { readMeta as readBrandMeta } from '../../brands/store.js';
@@ -4914,29 +4915,12 @@ export function registerProjectRoutes(app: Express, ctx: RegisterProjectRoutesDe
     if (!project || !projectVisibleForLocations(project, locations)) {
       return sendApiError(res, 404, 'PROJECT_NOT_FOUND', 'not found');
     }
-    const binding = getWorkspaceProjectByProjectId(db, project.id);
     if (!await authorizeProjectRequest(req, res, project.id, { mode: 'read' })) return;
-    // Local-only fork: no request-side workspace context, so the scope
-    // collapses to the project binding alone.
-    const assertedType = req.get('x-od-workspace-type');
-    const requestWorkspaceType = assertedType === 'team' || assertedType === 'personal'
-      ? assertedType
-      : null;
-    if (binding?.workspaceId && requestWorkspaceType) {
-      workspaceTypes?.learn({
-        workspaceId: binding.workspaceId,
-        workspaceType: requestWorkspaceType,
-      });
-    }
-    const scope = {
-      projectId: project.id,
-      binding: binding ?? null,
-      requestWorkspaceMemberId: null,
-      requestWorkspaceType,
-      knownWorkspaceType: workspaceTypes?.typeOf(binding?.workspaceId) ?? null,
+    // Local-only fork: no team plane can resolve a workspace, so every project
+    // is local. The web viewer waits for a known `kind` before it shows a file.
+    const body: ProjectWorkspaceScopeResponse = {
+      scope: { kind: 'unbound', projectId: project.id, workspaceId: null, context: null },
     };
-    /** @type {import('@open-design/contracts').ProjectWorkspaceScopeResponse} */
-    const body = { scope };
     res.json(body);
   });
 
