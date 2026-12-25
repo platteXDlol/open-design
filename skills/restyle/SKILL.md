@@ -47,8 +47,13 @@ First decide which of these the message is:
    message names a URL, open that page yourself and work from it. With neither,
    ask for the site in one sentence and stop.
 2. **Treat that as fixed.** Every draft contains all of it, in full. Do not
-   invent, shorten or drop copy, buttons or form fields. The old look is not a
+   shorten or drop copy, buttons or form fields. The old look is not a
    constraint: ugly spacing, colors and layout are what the user wants gone.
+   **Never add a fact.** This is a real business: an invented promise, price
+   note, delivery time, number, review or service is a false claim made in the
+   user's name. New headlines and section labels are fine when they only
+   rephrase what the site already says. When a layout has room for a
+   description the site does not have, leave it out and design the space.
 3. **Write three standalone HTML files**, CSS inline in a `<style>` block:
 
    | File | Direction |
